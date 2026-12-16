@@ -148,6 +148,103 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
         self.assertNotIn("Traceback", proc.stderr)
 
+    def test_invalid_utf8_is_a_clean_error(self):
+        path = tempfile.NamedTemporaryFile("wb", suffix=".json", delete=False)
+        path.write(b'{"legs": "\xff"}\xff')
+        path.close()
+        self.addCleanup(os.remove, path.name)
+        proc = self.run_cli("plan", path.name)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_deeply_nested_json_is_a_clean_error(self):
+        deep = "[" * 100000 + "1" + "]" * 100000
+        proc = self.run_cli("plan", self.write_temp(deep))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_empty_file_is_a_clean_error(self):
+        proc = self.run_cli("plan", self.write_temp(""))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_directory_instead_of_file_is_a_clean_error(self):
+        d = tempfile.mkdtemp()
+        self.addCleanup(os.rmdir, d)
+        proc = self.run_cli("plan", d)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_top_level_number_is_a_clean_error(self):
+        proc = self.run_cli("plan", self.write_temp("123"))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_top_level_string_is_a_clean_error(self):
+        proc = self.run_cli("plan", self.write_temp('"hello"'))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_top_level_null_is_a_clean_error(self):
+        proc = self.run_cli("plan", self.write_temp("null"))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_huge_integer_is_a_clean_error(self):
+        data = {"legs": [{"id": "L1", "origin": "A", "destination": "B", "depart": 0, "arrive": 10**100}], "proposals": {}, "updates": []}
+        proc = self.run_cli("plan", self.write_temp(json.dumps(data)))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_nan_token_is_a_clean_error(self):
+        # NaN is not valid JSON, but Python's decoder may accept it; either way no traceback.
+        proc = self.run_cli("plan", self.write_temp('{"legs":[{"id":"L1","origin":"A","destination":"B","depart":0,"arrive":NaN}]}'))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_infinity_token_is_a_clean_error(self):
+        proc = self.run_cli("plan", self.write_temp('{"legs":[{"id":"L1","origin":"A","destination":"B","depart":0,"arrive":Infinity}]}'))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_binary_file_is_a_clean_error(self):
+        path = tempfile.NamedTemporaryFile("wb", suffix=".json", delete=False)
+        path.write(b"\x00\x01\x02\x03\x04")
+        path.close()
+        self.addCleanup(os.remove, path.name)
+        proc = self.run_cli("plan", path.name)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_validate_rejects_plan_that_is_not_an_object(self):
+        proc = self.run_cli("validate", EXAMPLE_PATH, self.write_temp("123"))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_validate_rejects_plans_not_a_list(self):
+        proc = self.run_cli("validate", EXAMPLE_PATH, self.write_temp(json.dumps({"plans": "nope"})))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
+    def test_validate_rejects_plan_entries_not_objects(self):
+        proc = self.run_cli("validate", EXAMPLE_PATH, self.write_temp(json.dumps({"plans": [1, 2]})))
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("error:", proc.stderr)
+        self.assertNotIn("Traceback", proc.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

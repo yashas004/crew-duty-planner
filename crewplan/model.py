@@ -16,6 +16,9 @@ MAX_DUTY_LEGS = 3
 HARD_MAX_LEGS = 1000
 HARD_MAX_DUTIES = 2000
 HARD_MAX_UPDATES = 1000
+# Minutes are within a single day in the brief. This cap rejects absurd or
+# hostile values (including huge integers) while leaving real inputs room.
+HARD_MAX_MINUTE = 24 * 60 * 10
 
 
 class InputError(ValueError):
@@ -58,6 +61,8 @@ def _require_int(value: Any, where: str) -> int:
     # bool is a subclass of int in Python, so exclude it explicitly.
     if isinstance(value, bool) or not isinstance(value, int):
         raise InputError("%s must be an integer" % where)
+    if abs(value) > HARD_MAX_MINUTE:
+        raise InputError("%s is outside the supported range" % where)
     return value
 
 

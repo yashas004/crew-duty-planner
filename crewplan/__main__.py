@@ -27,6 +27,10 @@ def _load_json(path: str) -> Any:
             return json.load(handle)
     except OSError as exc:
         raise InputError("cannot read %s: %s" % (path, exc.strerror or exc)) from exc
+    except UnicodeDecodeError as exc:
+        raise InputError("%s is not valid UTF-8 text: %s" % (path, exc)) from exc
+    except RecursionError as exc:
+        raise InputError("%s is too deeply nested to parse" % path) from exc
     except json.JSONDecodeError as exc:
         raise InputError("%s is not valid JSON: %s" % (path, exc)) from exc
 
@@ -41,9 +45,14 @@ def _cmd_plan(args: argparse.Namespace) -> int:
 def _cmd_validate(args: argparse.Namespace) -> int:
     instance = parse_instance(_load_json(args.input))
     submitted = _load_json(args.plan)
-    entries = submitted.get("plans") if isinstance(submitted, dict) else None
+    if not isinstance(submitted, dict):
+        raise InputError("%s must be a JSON object with a 'plans' list" % args.plan)
+    entries = submitted.get("plans")
     if not isinstance(entries, list):
         raise InputError("%s must be an object with a 'plans' list" % args.plan)
+    for i, entry in enumerate(entries):
+        if not isinstance(entry, dict):
+            raise InputError("%s plans[%d] must be an object" % (args.plan, i))
 
     snapshots = build_snapshots(instance)
     problems: List[str] = []
