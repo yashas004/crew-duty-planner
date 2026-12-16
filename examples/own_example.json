@@ -1,0 +1,22 @@
+{
+  "input": {
+    "legs": [
+      {"id": "L1", "origin": "AMS", "destination": "BRU", "depart": 0, "arrive": 20},
+      {"id": "L2", "origin": "BRU", "destination": "AMS", "depart": 35, "arrive": 55},
+      {"id": "L3", "origin": "AMS", "destination": "CDG", "depart": 70, "arrive": 90},
+      {"id": "L4", "origin": "RTM", "destination": "LGW", "depart": 10, "arrive": 40}
+    ],
+    "proposals": {
+      "D1": ["L1", "L2", "L3"],
+      "D2": ["L1", "L2"],
+      "D4": ["L4"]
+    },
+    "updates": [
+      {"name": "delay-L3", "leg": "L3", "depart": 70, "arrive": 95}
+    ]
+  },
+  "expected": {
+    "before": ["D1", "D4"],
+    "after": ["D2", "D4"]
+  }
+}
