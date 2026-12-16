@@ -128,16 +128,30 @@ def run_checks(repo: Path) -> list[tuple[bool, str]]:
     else:
         checks.append((True, "no tracked __pycache__ or .DS_Store files (not a git repo)"))
 
-    result = subprocess.run(
-        [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", "."],
-        cwd=str(repo),
-        capture_output=True,
-        text=True,
-    )
-    checks.append((result.returncode == 0, "unit test suite passes"))
-    if result.returncode != 0:
-        tail = "\n".join((result.stdout + "\n" + result.stderr).strip().splitlines()[-10:])
-        checks.append((False, f"unit test failure details:\n{tail}"))
+    try:
+        result = subprocess.run(
+            [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-t", "."],
+            cwd=str(repo),
+            capture_output=True,
+            text=True,
+        )
+        passed = result.returncode == 0
+        detail = "\n".join((result.stdout + "\n" + result.stderr).strip().splitlines()[-10:])
+    except OSError:
+        # Fallback for constrained environments where subprocess spawning fails.
+        import io
+        import unittest as _unittest
+
+        loader = _unittest.TestLoader()
+        suite = loader.discover(str(repo / "tests"), top_level_dir=str(repo))
+        buf = io.StringIO()
+        runner = _unittest.TextTestRunner(stream=buf, verbosity=0)
+        run_result = runner.run(suite)
+        passed = run_result.wasSuccessful()
+        detail = "\n".join(buf.getvalue().strip().splitlines()[-10:])
+    checks.append((passed, "unit test suite passes"))
+    if not passed and detail:
+        checks.append((False, f"unit test failure details:\n{detail}"))
 
     return checks
 
