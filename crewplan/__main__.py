@@ -35,15 +35,22 @@ def _load_json(path: str) -> Any:
         raise InputError("%s is not valid JSON: %s" % (path, exc)) from exc
 
 
+def _unwrap_input(data: Any) -> Any:
+    """Accept either a raw planner input or the wrapped own-example format."""
+    if isinstance(data, dict) and isinstance(data.get("input"), dict) and "expected" in data:
+        return data["input"]
+    return data
+
+
 def _cmd_plan(args: argparse.Namespace) -> int:
-    instance = parse_instance(_load_json(args.input))
+    instance = parse_instance(_unwrap_input(_load_json(args.input)))
     result = plan_all(instance)
     print(json.dumps(result, indent=2 if args.pretty else None))
     return 0
 
 
 def _cmd_validate(args: argparse.Namespace) -> int:
-    instance = parse_instance(_load_json(args.input))
+    instance = parse_instance(_unwrap_input(_load_json(args.input)))
     submitted = _load_json(args.plan)
     if not isinstance(submitted, dict):
         raise InputError("%s must be a JSON object with a 'plans' list" % args.plan)

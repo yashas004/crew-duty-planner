@@ -46,8 +46,8 @@ I relied on executable checks rather than manual inspection.
 
 The three tests that matter most:
 
-1. `tests/test_replanning.py::BriefWorkedExample::test_matches_the_expected_output_in_the_brief` (and the same file's accumulation cases). It proves the planner follows the worked example exactly and that updates are cumulative, which is the core replanning behaviour.
-2. `tests/test_rules.py` (boundary cases for 15-minute connections and the 90-minute span). It proves legality is enforced at the exact edges stated in the brief, including single-leg duties and station mismatches.
-3. `tests/test_validator.py::Rejection` cases (especially illegal-after-update, overlap, uncovered/status consistency). It proves bad plans are rejected for the right reasons, so a "legal looking" but incorrect output cannot pass as valid.
+1. `test_matches_the_expected_output_in_the_brief` in `tests/test_replanning.py` (and the same file's accumulation cases such as `test_each_update_builds_on_the_previous_ones`). It proves the planner follows the worked example exactly and that updates are cumulative, which is the core replanning behaviour.
+2. `test_gap_of_exactly_15_is_legal` and `test_gap_of_14_is_illegal` in `tests/test_rules.py` (boundary cases for 15-minute connections and the 90-minute span, including `test_span_of_exactly_90_is_legal`). It proves legality is enforced at the exact edges stated in the brief, including single-leg duties and station mismatches.
+3. `test_duty_that_is_illegal_in_the_current_timetable` in `tests/test_validator.py` (and related rejection cases such as `test_two_duties_sharing_a_leg` and `test_complete_status_with_uncovered_legs`). It proves bad plans are rejected for the right reasons, so a "legal looking" but incorrect output cannot pass as valid.
 
 I also consider `tests/test_random_crosscheck.py` important as a safety net: it compares 400 random small instances against an independent reference solver, which helps catch selection/tie-break regressions that hand-picked cases might miss.

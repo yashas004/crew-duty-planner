@@ -4,8 +4,8 @@ Chooses which supplied duties two crews should fly, replans after each timetable
 change, and validates every plan it produces. Written for the Polaris Aviation
 backend assignment ("Plan a day with two crews").
 
-Python 3.8 or newer, standard library only. Developed and tested on Python 3.12.
-There is nothing to install.
+Python 3.9 or newer, standard library only. Verified on Python 3.9.6 on macOS.
+There is nothing to install for runtime use.
 
 ## Run the planner
 
@@ -76,6 +76,17 @@ cross-check uses a fixed seed, so results are reproducible.
 | `tests/test_input_and_cli.py` | Input validation and the command line, including clean errors for bad files |
 | `tests/test_random_crosscheck.py` | 400 random instances compared with an independent reference solver |
 | `tests/test_own_example.py` | The changed-time example from `DECISIONS.md` (data in `examples/own_example.json`) |
+| `tests/test_check_submission.py` | The submission readiness checker (`scripts/check_submission.py`) using temporary directories |
+
+## Submission readiness check
+
+Run the readiness checker from the repository root:
+
+```
+python3 scripts/check_submission.py
+```
+
+It prints one PASS or FAIL line per check and exits 1 if any check fails. It does not write files and does not fix anything.
 
 ## Layout
 
@@ -87,7 +98,9 @@ crewplan/
   validator.py   standalone plan validator
   __main__.py    command line interface
 tests/           unit tests
-examples/        example input
+examples/        example input and the own changed-time example
+scripts/         submission readiness checker
+DECISIONS.md     design decisions and the 2b example explanation
 ```
 
 ## Input and output format
